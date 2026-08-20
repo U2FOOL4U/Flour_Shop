@@ -21,6 +21,15 @@ function productMediaStyle(categorySlug){
   const c = catInfo(categorySlug);
   return `background:linear-gradient(135deg, ${c.gradient[0]}, ${c.gradient[1]})`;
 }
+// Renders a real photo when a product (or order-item snapshot) has an
+// `image` field set, otherwise falls back to the big emoji illustration.
+// Works for both PRODUCTS entries and the item snapshots saved on orders.
+function productMediaInner(item){
+  if(item && item.image){
+    return `<img src="${item.image}" alt="${item.name || ''}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${item.emoji||'🎂'}'}))">`;
+  }
+  return (item && item.emoji) || '🎂';
+}
 
 function cartLineCount(){ return Store.getCart().reduce((s,l)=>s+l.qty,0); }
 function cartSubtotal(){
@@ -59,7 +68,7 @@ function productCardHTML(p){
     <a href="product.html?id=${p.id}" style="display:block;">
       <div class="product-media" style="${productMediaStyle(p.category)}">
         ${tag ? `<span class="tag ${tag.cls}">${tag.text}</span>` : ''}
-        ${p.emoji}
+        ${productMediaInner(p)}
       </div>
     </a>
     <button class="wish-btn ${wished?'active':''}" data-wish="${p.id}" aria-label="Toggle wishlist" style="position:absolute;">${wished ? '♥' : '♡'}</button>
@@ -182,7 +191,7 @@ function headerHTML(){
   return `
   <div class="header-announce">🚚 Free local delivery on orders $75+ &nbsp;·&nbsp; Use code <strong>WELCOME10</strong> for 10% off your first order</div>
   <div class="header-inner">
-    <a href="index.html" class="logo"><span class="mark">🎂</span> The Flour Shop</a>
+    <a href="index.html" class="logo"><span class="mark">🎂</span> <span class="logo-text">The Flour Shop</span></a>
     <button class="hamburger icon-btn" id="hamburgerBtn" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
@@ -334,7 +343,7 @@ function renderCartDrawer(){
     const price = productPrice(p, line.sizeIndex);
     return `
     <div class="cart-line" data-line="${line.lineId}">
-      <div class="cart-line-media" style="${productMediaStyle(p.category)}">${p.emoji}</div>
+      <div class="cart-line-media" style="${productMediaStyle(p.category)}">${productMediaInner(p)}</div>
       <div class="cart-line-body">
         <div class="name">${p.name}</div>
         <div class="opts">${size ? size.label : ''}${line.flavor ? ' · '+line.flavor : ''}${line.message ? ' · "'+line.message+'"' : ''}</div>
@@ -403,7 +412,7 @@ function initSearch(){
     if(matches.length===0){ results.innerHTML = `<p class="muted" style="padding:10px 8px;">No results for "${input.value}". Try "cheesecake" or "vegan".</p>`; return; }
     results.innerHTML = matches.map(p=>`
       <a class="search-result-item" href="product.html?id=${p.id}">
-        <div class="search-thumb" style="${productMediaStyle(p.category)};display:flex;align-items:center;justify-content:center;font-size:1.3rem;">${p.emoji}</div>
+        <div class="search-thumb" style="${productMediaStyle(p.category)};display:flex;align-items:center;justify-content:center;font-size:1.3rem;">${productMediaInner(p)}</div>
         <div><div style="font-weight:700;font-size:.88rem;">${p.name}</div><div class="muted" style="font-size:.78rem;">${fmtPrice(p.price)}</div></div>
       </a>`).join('');
   });

@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ${TRACK_STEPS.map((s,i) => `<div class="track-step ${i<=status.index?'done':''}"><div class="track-dot">${i<=status.index?'✓':''}</div>${s}</div>`).join('')}
       </div>
       <div class="order-items-row">
-        ${order.items.map(it => `<div class="mini" style="${productMediaStyle(it.category)}" title="${it.name}">${it.emoji}</div>`).join('')}
+        ${order.items.map(it => `<div class="mini" style="${productMediaStyle(it.category)}" title="${it.name}">${productMediaInner(it)}</div>`).join('')}
       </div>
     </div>`;
   }

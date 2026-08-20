@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <h3 style="margin-bottom:16px;">Order Items</h3>
       ${order.items.map(it => `
         <div class="cart-line" style="align-items:center;">
-          <div class="cart-line-media" style="${productMediaStyle(it.category)}">${it.emoji}</div>
+          <div class="cart-line-media" style="${productMediaStyle(it.category)}">${productMediaInner(it)}</div>
           <div class="cart-line-body">
             <div class="name">${it.name} × ${it.qty}</div>
             <div class="opts">${it.size}${it.flavor ? ' · '+it.flavor : ''}${it.message ? ' · "'+it.message+'"' : ''}</div>

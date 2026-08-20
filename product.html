@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="pdp">
       <div class="pdp-gallery">
         <div class="pdp-gallery-main" style="${productMediaStyle(p.category)}">
-          ${p.emoji}
+          ${productMediaInner(p)}
           <button class="wish-btn ${Store.isWishlisted(p.id)?'active':''}" id="pdpWishBtn" aria-label="Toggle wishlist">${Store.isWishlisted(p.id)?'♥':'♡'}</button>
         </div>
       </div>
