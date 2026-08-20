@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAQ — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="static-page">
+    <span class="eyebrow">Frequently Asked Questions</span>
+    <h1 style="margin-top:8px;">How can we help?</h1>
+    <div id="faqList" style="margin-top:24px;"></div>
+    <p style="margin-top:32px;">Still have a question? <a href="contact.html">Contact us</a> or use the chat bubble in the corner.</p>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('faqList').innerHTML = FAQS.map(f => `
+    <div class="faq-item"><details><summary>${f.q}<span>＋</span></summary><div class="content">${f.a}</div></details></div>`).join('');
+});
+</script>
+</body>
+</html>

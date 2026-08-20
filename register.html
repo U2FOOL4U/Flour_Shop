@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="auth-wrap">
+    <div class="text-center" style="margin-bottom:24px;">
+      <div style="font-size:2.4rem;">🧁</div>
+      <h1 style="font-size:1.8rem;">Create your account</h1>
+      <p class="muted">Save addresses, track orders, and build a wishlist.</p>
+    </div>
+    <div class="auth-card">
+      <form id="registerForm">
+        <div class="field"><label>Full Name</label><input type="text" id="regName" required autocomplete="name"></div>
+        <div class="field"><label>Email</label><input type="email" id="regEmail" required autocomplete="email"></div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="regPassword" required minlength="6" autocomplete="new-password">
+          <p class="hint">At least 6 characters.</p>
+        </div>
+        <div class="field"><label>Confirm Password</label><input type="password" id="regPassword2" required autocomplete="new-password"></div>
+        <label class="checkbox-row" style="margin-bottom:18px;"><input type="checkbox" id="agreeTerms" required> I agree to the <a href="terms.html" target="_blank" style="color:var(--pink-dark);">Terms</a> &amp; <a href="privacy.html" target="_blank" style="color:var(--pink-dark);">Privacy Policy</a></label>
+        <button class="btn btn-primary btn-block" type="submit">Create Account</button>
+      </form>
+    </div>
+    <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
+    <p class="muted" style="text-align:center;font-size:.78rem;margin-top:18px;">This is a front-end demo — accounts and passwords are stored only in this browser's local storage, not on a real server. Please don't reuse a real password.</p>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if(Store.getCurrentUser()){ window.location.href = 'account.html'; return; }
+  const redirect = new URLSearchParams(window.location.search).get('redirect') || 'account.html';
+
+  document.getElementById('registerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const password2 = document.getElementById('regPassword2').value;
+    if(password !== password2){ showToast('Passwords do not match.', 'error'); return; }
+    const result = Store.createUser({ name, email, password });
+    if(result.error){ showToast(result.error, 'error'); return; }
+    showToast(`Welcome, ${name.split(' ')[0]}! Your account is ready.`, 'success');
+    setTimeout(() => window.location.href = redirect, 500);
+  });
+});
+</script>
+</body>
+</html>

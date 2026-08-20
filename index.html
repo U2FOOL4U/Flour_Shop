@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Flour Shop — Handcrafted Cakes, Cupcakes &amp; More</title>
+<meta name="description" content="Small-batch cakes, cupcakes, cheesecakes and custom desserts, baked fresh and delivered to your door.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow">Baked fresh, never frozen</span>
+        <h1>Cake, made for the moment.</h1>
+        <p class="lede">From birthday layer cakes to wedding tiers, cupcakes to cheesecakes — every order is baked to order by our small pastry team and shipped or delivered fresh.</p>
+        <div class="hero-cta">
+          <a href="shop.html" class="btn btn-primary">Shop All Cakes</a>
+          <a href="shop.html?cat=custom" class="btn btn-outline">Design a Custom Cake</a>
+        </div>
+      </div>
+      <div class="hero-art" style="background:linear-gradient(135deg,#F6C9D3,#EFA8BC);">
+        🎂
+        <div class="float-badge">⭐ 4.9 · 2,400+ reviews</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Shop by category</span>
+        <h2>Something for every occasion</h2>
+      </div>
+    </div>
+    <div class="cat-grid" id="catGrid"></div>
+  </section>
+
+  <section class="section container" style="padding-top:0;">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Crowd favorites</span>
+        <h2>Bestsellers</h2>
+      </div>
+      <a href="shop.html?filter=bestseller" class="btn btn-ghost">View all →</a>
+    </div>
+    <div class="carousel" id="bestsellerCarousel"></div>
+  </section>
+
+  <section class="section container" style="padding-top:0;">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Just dropped</span>
+        <h2>New Arrivals</h2>
+      </div>
+      <a href="shop.html?filter=new" class="btn btn-ghost">View all →</a>
+    </div>
+    <div class="carousel" id="newCarousel"></div>
+  </section>
+
+  <section class="section" style="background:var(--cream-dark);">
+    <div class="container">
+      <div class="section-head center" style="justify-content:center;flex-direction:column;">
+        <span class="eyebrow">2,400+ happy customers</span>
+        <h2>Loved, one slice at a time</h2>
+      </div>
+      <div class="testimonial-grid" id="testimonialGrid"></div>
+    </div>
+  </section>
+
+  <section class="section container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">From the journal</span>
+        <h2>Notes from our kitchen</h2>
+      </div>
+      <a href="blog.html" class="btn btn-ghost">Read more →</a>
+    </div>
+    <div class="editorial-grid" id="editorialGrid"></div>
+  </section>
+
+  <section class="container" style="padding-bottom:64px;">
+    <div class="newsletter-band">
+      <div>
+        <h2>Get 10% off your first order</h2>
+        <p>Email-only deals, early sale access, and new flavors — straight to your inbox.</p>
+      </div>
+      <form id="heroNewsletterForm">
+        <input type="email" required placeholder="you@example.com" aria-label="Email address">
+        <button class="btn btn-accent" type="submit">Subscribe</button>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Category tiles
+    document.getElementById('catGrid').innerHTML = CATEGORIES.map(c => `
+      <a class="cat-tile" href="shop.html?cat=${c.slug}" style="background:linear-gradient(135deg, ${c.gradient[0]}, ${c.gradient[1]});">
+        <span class="emoji">${c.emoji}</span>
+        <h4>${c.label}</h4>
+        <span>${c.blurb}</span>
+      </a>`).join('');
+
+    const bestsellers = PRODUCTS.filter(p => p.tags.includes('bestseller')).slice(0, 8);
+    document.getElementById('bestsellerCarousel').innerHTML = bestsellers.map(productCardHTML).join('');
+    wireWishlistButtons(document.getElementById('bestsellerCarousel'));
+
+    const newest = PRODUCTS.filter(p => p.tags.includes('new')).slice(0, 8);
+    document.getElementById('newCarousel').innerHTML = newest.map(productCardHTML).join('');
+    wireWishlistButtons(document.getElementById('newCarousel'));
+
+    document.getElementById('testimonialGrid').innerHTML = TESTIMONIALS.slice(0,6).map(t => `
+      <div class="testimonial-card">
+        <span class="stars">${starString(t.rating)}</span>
+        <p>"${t.quote}"</p>
+        <div class="who">${t.name} · <span class="muted">${t.location}</span></div>
+      </div>`).join('');
+
+    document.getElementById('editorialGrid').innerHTML = BLOG_POSTS.slice(0,3).map(post => `
+      <a class="editorial-card" href="blog-post.html?id=${post.id}">
+        <div class="editorial-media" style="background:linear-gradient(135deg,#F1E3D2,#E7D9C6);">${post.emoji}</div>
+        <div class="editorial-body">
+          <span class="eyebrow">${post.category}</span>
+          <h4 class="product-name">${post.title}</h4>
+          <p class="muted" style="font-size:.85rem;margin-top:6px;">${post.readTime}</p>
+        </div>
+      </a>`).join('');
+
+    function subscribeForm(id){
+      document.getElementById(id).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = e.target.querySelector('input');
+        Store.subscribeNewsletter(input.value);
+        showToast('Subscribed! Use code WELCOME10 at checkout. 🎉', 'success');
+        input.value = '';
+      });
+    }
+    subscribeForm('heroNewsletterForm');
+  });
+</script>
+</body>
+</html>

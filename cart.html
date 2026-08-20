@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Cart — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:32px;padding-bottom:80px;">
+    <div class="breadcrumb"><a href="index.html">Home</a> / Cart</div>
+    <h1 style="margin-bottom:28px;">Your Cart</h1>
+    <div id="cartRoot"></div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const root = document.getElementById('cartRoot');
+
+  function render(){
+    const cart = Store.getCart();
+    if(cart.length === 0){
+      root.innerHTML = `<div class="empty-state"><div class="emoji">🛒</div><h3>Your cart is empty</h3><p>Looks like you haven't added any cakes yet.</p><a href="shop.html" class="btn btn-primary" style="margin-top:16px;">Browse Cakes</a></div>`;
+      return;
+    }
+    const subtotal = cartSubtotal();
+    root.innerHTML = `
+      <div class="cart-page-grid">
+        <div id="cartLines"></div>
+        <div class="summary-card">
+          <h3 style="margin-bottom:16px;">Order Summary</h3>
+          <div class="summary-row"><span>Subtotal</span><span>${fmtPrice(subtotal)}</span></div>
+          <div class="promo-row">
+            <input type="text" id="promoInput" placeholder="Promo code">
+            <button class="btn btn-outline btn-sm" id="promoBtn">Apply</button>
+          </div>
+          <p class="hint" id="promoMsg"></p>
+          <div class="summary-row total"><span>Estimated Total</span><span id="cartTotal">${fmtPrice(subtotal)}</span></div>
+          <p class="muted" style="font-size:.8rem;margin:10px 0 18px;">Delivery fee &amp; tax calculated at checkout.</p>
+          <a href="checkout.html" class="btn btn-primary btn-block">Checkout Now</a>
+          <a href="shop.html" class="btn btn-ghost btn-block" style="margin-top:8px;">Continue Shopping</a>
+        </div>
+      </div>`;
+
+    document.getElementById('cartLines').innerHTML = cart.map(line => {
+      const p = getProduct(line.productId); if(!p) return '';
+      const size = p.sizes[line.sizeIndex];
+      const price = productPrice(p, line.sizeIndex);
+      return `
+      <div class="cart-line" data-line="${line.lineId}" style="align-items:flex-start;">
+        <div class="cart-line-media" style="${productMediaStyle(p.category)};width:100px;height:100px;font-size:2.8rem;">${p.emoji}</div>
+        <div class="cart-line-body">
+          <a href="product.html?id=${p.id}" class="name" style="font-size:1.05rem;">${p.name}</a>
+          <div class="opts">${size ? size.label : ''}${line.flavor ? ' · '+line.flavor : ''}${line.message ? ' · Message: "'+line.message+'"' : ''}</div>
+          <div class="cart-line-foot">
+            <div class="qty-stepper">
+              <button data-act="dec" data-line="${line.lineId}" aria-label="Decrease quantity">−</button>
+              <span>${line.qty}</span>
+              <button data-act="inc" data-line="${line.lineId}" aria-label="Increase quantity">+</button>
+            </div>
+            <strong>${fmtPrice(price * line.qty)}</strong>
+          </div>
+          <button class="cart-line-remove" data-act="remove" data-line="${line.lineId}">Remove</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.querySelectorAll('#cartLines [data-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const lineId = btn.dataset.line, act = btn.dataset.act;
+        const line = Store.getCart().find(l => l.lineId === lineId);
+        if(!line) return;
+        if(act==='inc') Store.updateCartQty(lineId, line.qty+1);
+        if(act==='dec') Store.updateCartQty(lineId, line.qty-1);
+        if(act==='remove') Store.removeFromCart(lineId);
+        render();
+      });
+    });
+
+    document.getElementById('promoBtn').addEventListener('click', () => {
+      const promo = Store.validatePromo(document.getElementById('promoInput').value);
+      const msg = document.getElementById('promoMsg');
+      if(!promo){ msg.textContent = 'Invalid promo code.'; msg.style.color = 'var(--error)'; return; }
+      sessionStorage.setItem('tfs_active_promo', JSON.stringify(promo));
+      const discounted = subtotal * (1 - promo.discount);
+      document.getElementById('cartTotal').textContent = fmtPrice(discounted);
+      msg.textContent = `Code ${promo.code} applied — ${Math.round(promo.discount*100)}% off!`;
+      msg.style.color = 'var(--success)';
+    });
+  }
+
+  document.addEventListener('cart:change', render);
+  render();
+});
+</script>
+</body>
+</html>

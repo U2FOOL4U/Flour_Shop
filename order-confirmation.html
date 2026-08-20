@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Confirmed — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:48px;padding-bottom:100px;max-width:760px;">
+    <div id="confirmRoot"></div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const orderId = new URLSearchParams(window.location.search).get('order');
+  const order = Store.getOrderById(orderId);
+  const root = document.getElementById('confirmRoot');
+  if(!order){
+    root.innerHTML = `<div class="empty-state"><div class="emoji">🤔</div><h3>We couldn't find that order.</h3><a href="shop.html" class="btn btn-primary" style="margin-top:16px;">Back to Shop</a></div>`;
+    return;
+  }
+  root.innerHTML = `
+    <div class="text-center" style="margin-bottom:40px;">
+      <div style="font-size:4rem;">🎉</div>
+      <h1>Order Confirmed!</h1>
+      <p class="lede" style="margin:0 auto;">Thanks${order.name ? ', ' + order.name.split(' ')[0] : ''}! Your order <strong>#${order.id}</strong> has been placed. A confirmation was sent to ${order.email}.</p>
+    </div>
+
+    <div class="summary-card" style="position:static;margin-bottom:24px;">
+      <h3 style="margin-bottom:16px;">${order.method === 'pickup' ? 'Pickup' : 'Delivery'} Details</h3>
+      <div class="pdp-meta-row">📅 ${new Date(order.date+'T00:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · ${order.slot}</div>
+      ${order.address ? `<div class="pdp-meta-row">📍 ${order.address.line1}, ${order.address.city}, ${order.address.state} ${order.address.zip}</div>` : `<div class="pdp-meta-row">🏪 Pickup in-store</div>`}
+      <div class="pdp-meta-row">💳 Card ending in ${order.cardLast4}</div>
+    </div>
+
+    <div class="summary-card" style="position:static;margin-bottom:24px;">
+      <h3 style="margin-bottom:16px;">Order Items</h3>
+      ${order.items.map(it => `
+        <div class="cart-line" style="align-items:center;">
+          <div class="cart-line-media" style="${productMediaStyle(it.category)}">${it.emoji}</div>
+          <div class="cart-line-body">
+            <div class="name">${it.name} × ${it.qty}</div>
+            <div class="opts">${it.size}${it.flavor ? ' · '+it.flavor : ''}${it.message ? ' · "'+it.message+'"' : ''}</div>
+          </div>
+          <strong>${fmtPrice(it.price * it.qty)}</strong>
+        </div>`).join('')}
+      <div class="divider"></div>
+      <div class="summary-row"><span>Subtotal</span><span>${fmtPrice(order.totals.subtotal)}</span></div>
+      ${order.totals.discount>0 ? `<div class="summary-row"><span>Discount</span><span>−${fmtPrice(order.totals.discount)}</span></div>` : ''}
+      <div class="summary-row"><span>Delivery Fee</span><span>${order.totals.delivery===0?'Free':fmtPrice(order.totals.delivery)}</span></div>
+      <div class="summary-row"><span>Tax</span><span>${fmtPrice(order.totals.tax)}</span></div>
+      <div class="summary-row total"><span>Total Paid</span><span>${fmtPrice(order.totals.total)}</span></div>
+    </div>
+
+    <div class="text-center">
+      ${order.userId ? `<a href="account.html" class="btn btn-primary">Track Your Order</a>` : `<a href="register.html" class="btn btn-primary">Create an Account to Track This Order</a>`}
+      <a href="shop.html" class="btn btn-outline" style="margin-left:10px;">Continue Shopping</a>
+    </div>
+  `;
+});
+</script>
+</body>
+</html>

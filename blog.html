@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Journal — The Flour Shop</title>
+<meta name="description" content="Baking tips, flavor guides, and stories from the Flour Shop kitchen.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <section class="blog-hero">
+    <span class="eyebrow">The Journal</span>
+    <h1>Notes from our kitchen</h1>
+    <p class="lede" style="margin:12px auto 0;">Baking tips, flavor guides, and stories from the people behind your cake.</p>
+  </section>
+  <div class="container section">
+    <div class="editorial-grid" id="blogGrid"></div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('blogGrid').innerHTML = BLOG_POSTS.map(post => `
+    <a class="editorial-card" href="blog-post.html?id=${post.id}">
+      <div class="editorial-media" style="background:linear-gradient(135deg,#F1E3D2,#E7D9C6);">${post.emoji}</div>
+      <div class="editorial-body">
+        <span class="eyebrow">${post.category}</span>
+        <h4 class="product-name">${post.title}</h4>
+        <p class="muted" style="font-size:.85rem;margin:8px 0;">${post.excerpt}</p>
+        <p class="muted" style="font-size:.78rem;">${post.author} · ${new Date(post.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} · ${post.readTime}</p>
+      </div>
+    </a>`).join('');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Us — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container section">
+    <div class="section-head" style="flex-direction:column;align-items:flex-start;">
+      <span class="eyebrow">We'd love to hear from you</span>
+      <h1>Contact Us</h1>
+    </div>
+    <div class="contact-layout">
+      <div>
+        <div class="info-tile"><span class="ic">📧</span><div><strong>Email</strong><br><span class="muted">hello@theflourshop.example</span></div></div>
+        <div class="info-tile"><span class="ic">📞</span><div><strong>Phone</strong><br><span class="muted">(555) 200-CAKE, 9am–6pm daily</span></div></div>
+        <div class="info-tile"><span class="ic">📍</span><div><strong>Bakery</strong><br><span class="muted">128 Buttercream Ave, Bakersfield</span></div></div>
+        <div class="info-tile"><span class="ic">💬</span><div><strong>Chat</strong><br><span class="muted">Use the chat bubble in the corner — our assist bot is there even outside business hours.</span></div></div>
+      </div>
+      <div>
+        <form id="contactForm" class="summary-card" style="position:static;">
+          <div class="field"><label>Name</label><input type="text" id="cName" required></div>
+          <div class="field"><label>Email</label><input type="email" id="cEmail" required></div>
+          <div class="field"><label>Subject</label>
+            <select id="cSubject"><option>General Question</option><option>Order Issue</option><option>Custom Cake Inquiry</option><option>Wedding Cake Consultation</option><option>Other</option></select>
+          </div>
+          <div class="field"><label>Message</label><textarea id="cMessage" required></textarea></div>
+          <button class="btn btn-primary btn-block" type="submit">Send Message</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('contactForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    Store.saveContactMessage({
+      name: document.getElementById('cName').value,
+      email: document.getElementById('cEmail').value,
+      subject: document.getElementById('cSubject').value,
+      message: document.getElementById('cMessage').value,
+    });
+    showToast('Message sent — we\'ll get back to you soon!', 'success');
+    e.target.reset();
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:32px;padding-bottom:100px;">
+    <div class="breadcrumb"><a href="index.html">Home</a> / <a href="cart.html">Cart</a> / Checkout</div>
+    <h1 style="margin-bottom:8px;">Checkout</h1>
+    <p class="muted" id="loginHint" style="margin-bottom:28px;"></p>
+    <div id="checkoutRoot"></div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cart = Store.getCart();
+  const root = document.getElementById('checkoutRoot');
+  const user = Store.getCurrentUser();
+
+  if(cart.length === 0){
+    root.innerHTML = `<div class="empty-state"><div class="emoji">🛒</div><h3>Your cart is empty</h3><p>Add a few cakes before checking out.</p><a href="shop.html" class="btn btn-primary" style="margin-top:16px;">Browse Cakes</a></div>`;
+    document.getElementById('loginHint').textContent = '';
+    return;
+  }
+
+  document.getElementById('loginHint').innerHTML = user
+    ? `Checking out as <strong>${user.name}</strong> (${user.email}) · <a href="account.html">Not you?</a>`
+    : `<a href="login.html?redirect=checkout.html">Log in</a> for faster checkout and order tracking, or continue as a guest below.`;
+
+  const minDate = new Date(Date.now() + 2*864e5).toISOString().slice(0,10);
+  const savedPromo = (() => { try{ return JSON.parse(sessionStorage.getItem('tfs_active_promo')); }catch(e){ return null; } })();
+
+  root.innerHTML = `
+    <form id="checkoutForm" class="cart-page-grid">
+      <div>
+        <div class="summary-card" style="position:static;margin-bottom:20px;">
+          <h3>1. Contact Information</h3>
+          <div class="form-row" style="margin-top:16px;">
+            <div class="field"><label>Full Name</label><input type="text" id="ckName" required value="${user ? user.name : ''}"></div>
+            <div class="field"><label>Email</label><input type="email" id="ckEmail" required value="${user ? user.email : ''}"></div>
+          </div>
+          <div class="field"><label>Phone</label><input type="tel" id="ckPhone" required placeholder="(555) 123-4567"></div>
+        </div>
+
+        <div class="summary-card" style="position:static;margin-bottom:20px;">
+          <h3>2. Delivery Method</h3>
+          <div class="option-pills" style="margin:14px 0;">
+            <button type="button" class="option-pill active" data-method="delivery">🚚 Delivery</button>
+            <button type="button" class="option-pill" data-method="pickup">🏪 Store Pickup</button>
+          </div>
+          <div id="addressFields">
+            <div class="field"><label>Street Address</label><input type="text" id="ckAddr1" required placeholder="123 Baker Street"></div>
+            <div class="form-row">
+              <div class="field"><label>City</label><input type="text" id="ckCity" required></div>
+              <div class="field"><label>State</label><input type="text" id="ckState" required></div>
+            </div>
+            <div class="field"><label>ZIP Code</label><input type="text" id="ckZip" required></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Date</label><input type="date" id="ckDate" required min="${minDate}" value="${minDate}"></div>
+            <div class="field"><label>Time Slot</label>
+              <select id="ckSlot">
+                <option>Morning (9am–12pm)</option>
+                <option>Afternoon (12pm–4pm)</option>
+                <option>Evening (4pm–7pm)</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">Most cakes need at least 48 hours notice — wedding &amp; fully custom cakes need longer. We'll flag anything that needs a later date.</p>
+        </div>
+
+        <div class="summary-card" style="position:static;margin-bottom:20px;">
+          <h3>3. Payment</h3>
+          <div class="card-preview" id="cardPreview">
+            <div style="display:flex;justify-content:space-between;margin-bottom:26px;"><span>🎂 Flour Shop Card</span><span>💳</span></div>
+            <div style="font-size:1.15rem;letter-spacing:.15em;" id="cardPreviewNum">•••• •••• •••• ••••</div>
+            <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:.78rem;">
+              <span id="cardPreviewName">YOUR NAME</span><span id="cardPreviewExp">MM/YY</span>
+            </div>
+          </div>
+          <div class="field"><label>Name on Card</label><input type="text" id="ckCardName" required placeholder="Jane Doe"></div>
+          <div class="field"><label>Card Number</label><input type="text" id="ckCardNum" required placeholder="4242 4242 4242 4242" maxlength="19"></div>
+          <div class="form-row">
+            <div class="field"><label>Expiry (MM/YY)</label><input type="text" id="ckExpiry" required placeholder="MM/YY" maxlength="5"></div>
+            <div class="field"><label>CVV</label><input type="text" id="ckCvv" required placeholder="123" maxlength="4"></div>
+          </div>
+          <p class="hint">🔒 This is a demo store — no real payment is processed and no card data leaves your browser.</p>
+        </div>
+
+        <div class="summary-card" style="position:static;">
+          <h3>4. Order Notes</h3>
+          <div class="field" style="margin-top:14px;"><textarea id="ckNotes" placeholder="Delivery instructions, gate codes, etc. (optional)"></textarea></div>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <h3 style="margin-bottom:16px;">Order Summary</h3>
+        <div id="ckItems" style="max-height:260px;overflow-y:auto;margin-bottom:14px;"></div>
+        <div class="promo-row">
+          <input type="text" id="ckPromoInput" placeholder="Promo code" value="${savedPromo ? savedPromo.code : ''}">
+          <button class="btn btn-outline btn-sm" type="button" id="ckPromoBtn">Apply</button>
+        </div>
+        <p class="hint" id="ckPromoMsg"></p>
+        <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal"></span></div>
+        <div class="summary-row" id="sumDiscountRow" style="display:none;"><span>Discount</span><span id="sumDiscount"></span></div>
+        <div class="summary-row"><span>Delivery Fee</span><span id="sumDelivery"></span></div>
+        <div class="summary-row"><span>Estimated Tax</span><span id="sumTax"></span></div>
+        <div class="summary-row total"><span>Total</span><span id="sumTotal"></span></div>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:16px;">Place Order</button>
+        <p class="hint" style="text-align:center;margin-top:10px;">By placing this order you agree to our <a href="terms.html">Terms</a>.</p>
+      </div>
+    </form>`;
+
+  let method = 'delivery';
+  let promo = savedPromo;
+
+  document.querySelectorAll('[data-method]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-method]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      method = btn.dataset.method;
+      document.getElementById('addressFields').style.display = method === 'pickup' ? 'none' : 'block';
+    });
+  });
+
+  function computeTotals(){
+    const subtotal = cartSubtotal();
+    const discount = promo ? subtotal * promo.discount : 0;
+    const afterDiscount = subtotal - discount;
+    const delivery = method === 'pickup' ? 0 : (afterDiscount >= 75 ? 0 : 8.99);
+    const tax = afterDiscount * 0.08;
+    const total = afterDiscount + delivery + tax;
+    return { subtotal, discount, delivery, tax, total };
+  }
+  function renderSummary(){
+    const t = computeTotals();
+    document.getElementById('ckItems').innerHTML = cart.map(line => {
+      const p = getProduct(line.productId); if(!p) return '';
+      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border-soft);">
+        <span>${p.emoji} ${p.name} × ${line.qty}</span><span>${fmtPrice(productPrice(p,line.sizeIndex)*line.qty)}</span></div>`;
+    }).join('');
+    document.getElementById('sumSubtotal').textContent = fmtPrice(t.subtotal);
+    if(t.discount > 0){
+      document.getElementById('sumDiscountRow').style.display = 'flex';
+      document.getElementById('sumDiscount').textContent = '−' + fmtPrice(t.discount);
+    } else { document.getElementById('sumDiscountRow').style.display = 'none'; }
+    document.getElementById('sumDelivery').textContent = t.delivery === 0 ? 'Free' : fmtPrice(t.delivery);
+    document.getElementById('sumTax').textContent = fmtPrice(t.tax);
+    document.getElementById('sumTotal').textContent = fmtPrice(t.total);
+  }
+  renderSummary();
+  if(promo){ document.getElementById('ckPromoMsg').textContent = `Code ${promo.code} applied — ${Math.round(promo.discount*100)}% off!`; document.getElementById('ckPromoMsg').style.color = 'var(--success)'; }
+
+  document.getElementById('ckPromoBtn').addEventListener('click', () => {
+    const result = Store.validatePromo(document.getElementById('ckPromoInput').value);
+    const msg = document.getElementById('ckPromoMsg');
+    if(!result){ msg.textContent = 'Invalid promo code.'; msg.style.color = 'var(--error)'; promo = null; renderSummary(); return; }
+    promo = result;
+    sessionStorage.setItem('tfs_active_promo', JSON.stringify(promo));
+    msg.textContent = `Code ${promo.code} applied — ${Math.round(promo.discount*100)}% off!`;
+    msg.style.color = 'var(--success)';
+    renderSummary();
+  });
+
+  // Card preview live formatting
+  const cardNumEl = document.getElementById('ckCardNum');
+  cardNumEl.addEventListener('input', () => {
+    let digits = cardNumEl.value.replace(/\D/g,'').slice(0,16);
+    cardNumEl.value = digits.replace(/(.{4})/g,'$1 ').trim();
+    document.getElementById('cardPreviewNum').textContent = (digits.padEnd(16,'•')).replace(/(.{4})/g,'$1 ').trim();
+  });
+  document.getElementById('ckCardName').addEventListener('input', (e) => {
+    document.getElementById('cardPreviewName').textContent = e.target.value.toUpperCase() || 'YOUR NAME';
+  });
+  const expEl = document.getElementById('ckExpiry');
+  expEl.addEventListener('input', () => {
+    let v = expEl.value.replace(/\D/g,'').slice(0,4);
+    if(v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+    expEl.value = v;
+    document.getElementById('cardPreviewExp').textContent = v || 'MM/YY';
+  });
+
+  document.getElementById('checkoutForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const digits = cardNumEl.value.replace(/\D/g,'');
+    if(digits.length < 13){ showToast('Please enter a valid card number.', 'error'); return; }
+    if(!/^\d{2}\/\d{2}$/.test(expEl.value)){ showToast('Please enter expiry as MM/YY.', 'error'); return; }
+    if(document.getElementById('ckCvv').value.replace(/\D/g,'').length < 3){ showToast('Please enter a valid CVV.', 'error'); return; }
+
+    const t = computeTotals();
+    const order = {
+      userId: user ? user.id : null,
+      email: document.getElementById('ckEmail').value,
+      name: document.getElementById('ckName').value,
+      phone: document.getElementById('ckPhone').value,
+      method,
+      address: method === 'delivery' ? {
+        line1: document.getElementById('ckAddr1').value,
+        city: document.getElementById('ckCity').value,
+        state: document.getElementById('ckState').value,
+        zip: document.getElementById('ckZip').value,
+      } : null,
+      date: document.getElementById('ckDate').value,
+      slot: document.getElementById('ckSlot').value,
+      notes: document.getElementById('ckNotes').value,
+      cardLast4: digits.slice(-4),
+      promo: promo ? promo.code : null,
+      items: cart.map(line => {
+        const p = getProduct(line.productId);
+        return { productId: p.id, name: p.name, emoji: p.emoji, category: p.category, size: p.sizes[line.sizeIndex].label, flavor: line.flavor, message: line.message, qty: line.qty, price: productPrice(p, line.sizeIndex) };
+      }),
+      totals: t,
+      status: 'placed',
+    };
+    const saved = Store.createOrder(order);
+    Store.clearCart();
+    sessionStorage.removeItem('tfs_active_promo');
+    window.location.href = 'order-confirmation.html?order=' + saved.id;
+  });
+});
+</script>
+</body>
+</html>

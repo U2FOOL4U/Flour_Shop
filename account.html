@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Account — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:32px;padding-bottom:100px;">
+    <div class="breadcrumb"><a href="index.html">Home</a> / My Account</div>
+    <h1 style="margin-bottom:28px;" id="acctGreeting">My Account</h1>
+
+    <div class="account-layout">
+      <nav class="account-nav" id="acctNav">
+        <button data-panel="overview" class="active">🏠 Overview</button>
+        <button data-panel="orders">📦 Orders</button>
+        <button data-panel="addresses">📍 Addresses</button>
+        <button data-panel="payments">💳 Payment Methods</button>
+        <button data-panel="wishlist">♡ Favorites</button>
+        <button data-panel="profile">⚙️ Profile Settings</button>
+        <button id="logoutBtn" style="color:var(--error);">↪ Log Out</button>
+      </nav>
+
+      <div>
+        <section class="account-panel active" id="panel-overview"></section>
+        <section class="account-panel" id="panel-orders"></section>
+        <section class="account-panel" id="panel-addresses"></section>
+        <section class="account-panel" id="panel-payments"></section>
+        <section class="account-panel" id="panel-wishlist"></section>
+        <section class="account-panel" id="panel-profile"></section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  let user = Store.getCurrentUser();
+  if(!user){ window.location.href = 'login.html?redirect=account.html'; return; }
+
+  document.getElementById('acctGreeting').textContent = `Hi, ${user.name.split(' ')[0]} 👋`;
+
+  document.getElementById('acctNav').addEventListener('click', (e) => {
+    if(e.target.id === 'logoutBtn'){ Store.logout(); window.location.href = 'index.html'; return; }
+    const btn = e.target.closest('[data-panel]'); if(!btn) return;
+    document.querySelectorAll('#acctNav [data-panel]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.account-panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+  });
+
+  const STATUS_LABEL = { placed:'Processing', baking:'Baking', transit:'Out for Delivery', delivered:'Delivered' };
+  const STATUS_CLASS = { placed:'processing', baking:'baking', transit:'transit', delivered:'delivered' };
+  const TRACK_STEPS = ['Placed','Baking','Out for Delivery','Delivered'];
+
+  function renderOverview(){
+    const orders = Store.getOrdersForUser(user.id);
+    const totalSpent = orders.reduce((s,o) => s + o.totals.total, 0);
+    const wishlist = Store.getWishlist();
+    document.getElementById('panel-overview').innerHTML = `
+      <div class="stat-cards">
+        <div class="stat-card"><div class="num">${orders.length}</div><div class="label">Total Orders</div></div>
+        <div class="stat-card"><div class="num">${fmtPrice(totalSpent)}</div><div class="label">Total Spent</div></div>
+        <div class="stat-card"><div class="num">${wishlist.length}</div><div class="label">Saved Favorites</div></div>
+      </div>
+      <h3 style="margin-bottom:14px;">Recent Order</h3>
+      ${orders.length ? orderCardHTML(orders[0]) : `<p class="muted">You haven't placed an order yet. <a href="shop.html">Start shopping →</a></p>`}
+    `;
+  }
+
+  function orderCardHTML(order){
+    const status = Store.computeOrderStatus(order);
+    return `
+    <div class="order-card">
+      <div class="head">
+        <div>
+          <strong>#${order.id}</strong>
+          <div class="muted" style="font-size:.82rem;">${new Date(order.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} · ${order.items.length} item${order.items.length!==1?'s':''} · ${fmtPrice(order.totals.total)}</div>
+        </div>
+        <span class="order-status ${STATUS_CLASS[status.key]}">${STATUS_LABEL[status.key]}</span>
+      </div>
+      <div class="order-track">
+        ${TRACK_STEPS.map((s,i) => `<div class="track-step ${i<=status.index?'done':''}"><div class="track-dot">${i<=status.index?'✓':''}</div>${s}</div>`).join('')}
+      </div>
+      <div class="order-items-row">
+        ${order.items.map(it => `<div class="mini" style="${productMediaStyle(it.category)}" title="${it.name}">${it.emoji}</div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  function renderOrders(){
+    const orders = Store.getOrdersForUser(user.id);
+    document.getElementById('panel-orders').innerHTML = `
+      <h3 style="margin-bottom:16px;">Order History</h3>
+      ${orders.length ? orders.map(orderCardHTML).join('') : `<div class="empty-state"><div class="emoji">📦</div><p>No orders yet.</p><a href="shop.html" class="btn btn-primary" style="margin-top:12px;">Browse Cakes</a></div>`}`;
+  }
+
+  function addressCardHTML(a){
+    return `
+    <div class="address-card ${a.isDefault?'default':''}">
+      <div>
+        ${a.isDefault ? '<span class="eyebrow">Default</span><br>' : ''}
+        <strong>${a.label || 'Address'}</strong><br>
+        <span class="muted">${a.line1}, ${a.city}, ${a.state} ${a.zip}</span>
+      </div>
+      <div class="flex gap-8" style="flex-direction:column;">
+        ${!a.isDefault ? `<button class="btn btn-ghost btn-sm" data-default-addr="${a.id}">Set Default</button>` : ''}
+        <button class="btn btn-danger btn-sm" data-remove-addr="${a.id}">Remove</button>
+      </div>
+    </div>`;
+  }
+  function renderAddresses(){
+    user = Store.getCurrentUser();
+    document.getElementById('panel-addresses').innerHTML = `
+      <div class="section-head" style="margin-bottom:16px;"><h3>Saved Addresses</h3><button class="btn btn-outline btn-sm" id="addAddrBtn">+ Add Address</button></div>
+      <div id="addrFormWrap" style="display:none;max-width:480px;margin-bottom:20px;"></div>
+      ${user.addresses.length ? user.addresses.map(addressCardHTML).join('') : `<p class="muted">No saved addresses yet.</p>`}`;
+
+    document.getElementById('addAddrBtn').addEventListener('click', () => {
+      const wrap = document.getElementById('addrFormWrap');
+      wrap.style.display = 'block';
+      wrap.innerHTML = `
+        <form id="addrForm" class="summary-card" style="position:static;">
+          <div class="field"><label>Label</label><input type="text" id="addrLabel" placeholder="Home, Office…" required></div>
+          <div class="field"><label>Street Address</label><input type="text" id="addrLine1" required></div>
+          <div class="form-row">
+            <div class="field"><label>City</label><input type="text" id="addrCity" required></div>
+            <div class="field"><label>State</label><input type="text" id="addrState" required></div>
+          </div>
+          <div class="field"><label>ZIP</label><input type="text" id="addrZip" required></div>
+          <label class="checkbox-row" style="margin-bottom:14px;"><input type="checkbox" id="addrDefault"> Set as default</label>
+          <button class="btn btn-primary" type="submit">Save Address</button>
+        </form>`;
+      document.getElementById('addrForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        Store.addAddress(user.id, {
+          label: document.getElementById('addrLabel').value,
+          line1: document.getElementById('addrLine1').value,
+          city: document.getElementById('addrCity').value,
+          state: document.getElementById('addrState').value,
+          zip: document.getElementById('addrZip').value,
+          isDefault: document.getElementById('addrDefault').checked,
+        });
+        showToast('Address saved.', 'success');
+        renderAddresses();
+      });
+    });
+    document.querySelectorAll('[data-remove-addr]').forEach(btn => btn.addEventListener('click', () => { Store.removeAddress(user.id, btn.dataset.removeAddr); renderAddresses(); }));
+    document.querySelectorAll('[data-default-addr]').forEach(btn => btn.addEventListener('click', () => { Store.setDefaultAddress(user.id, btn.dataset.defaultAddr); renderAddresses(); }));
+  }
+
+  function paymentCardHTML(p){
+    return `
+    <div class="payment-card ${p.isDefault?'default':''}">
+      <div>
+        ${p.isDefault ? '<span class="eyebrow">Default</span><br>' : ''}
+        <strong>${p.brand} •••• ${p.last4}</strong><br>
+        <span class="muted">Expires ${p.expiry} · ${p.nameOnCard}</span>
+      </div>
+      <button class="btn btn-danger btn-sm" data-remove-pay="${p.id}">Remove</button>
+    </div>`;
+  }
+  function renderPayments(){
+    user = Store.getCurrentUser();
+    document.getElementById('panel-payments').innerHTML = `
+      <div class="section-head" style="margin-bottom:16px;"><h3>Payment Methods</h3><button class="btn btn-outline btn-sm" id="addPayBtn">+ Add Card</button></div>
+      <div id="payFormWrap" style="display:none;max-width:480px;margin-bottom:20px;"></div>
+      ${user.payments.length ? user.payments.map(paymentCardHTML).join('') : `<p class="muted">No saved payment methods yet.</p>`}
+      <p class="hint" style="margin-top:14px;">Demo store — no real card numbers are validated or charged. Only the brand and last 4 digits are kept.</p>`;
+
+    document.getElementById('addPayBtn').addEventListener('click', () => {
+      const wrap = document.getElementById('payFormWrap');
+      wrap.style.display = 'block';
+      wrap.innerHTML = `
+        <form id="payForm" class="summary-card" style="position:static;">
+          <div class="field"><label>Name on Card</label><input type="text" id="payName" required></div>
+          <div class="field"><label>Card Number</label><input type="text" id="payNum" required maxlength="19" placeholder="4242 4242 4242 4242"></div>
+          <div class="form-row">
+            <div class="field"><label>Expiry (MM/YY)</label><input type="text" id="payExp" required placeholder="MM/YY" maxlength="5"></div>
+            <div class="field"><label>CVV</label><input type="text" id="payCvv" required maxlength="4"></div>
+          </div>
+          <label class="checkbox-row" style="margin-bottom:14px;"><input type="checkbox" id="payDefault"> Set as default</label>
+          <button class="btn btn-primary" type="submit">Save Card</button>
+        </form>`;
+      document.getElementById('payNum').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim(); });
+      document.getElementById('payExp').addEventListener('input', (e) => { let v=e.target.value.replace(/\D/g,'').slice(0,4); if(v.length>=3) v=v.slice(0,2)+'/'+v.slice(2); e.target.value=v; });
+      document.getElementById('payForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const digits = document.getElementById('payNum').value.replace(/\D/g,'');
+        if(digits.length < 13){ showToast('Please enter a valid card number.', 'error'); return; }
+        Store.addPayment(user.id, {
+          brand: digits.startsWith('4') ? 'Visa' : digits.startsWith('5') ? 'Mastercard' : 'Card',
+          last4: digits.slice(-4),
+          expiry: document.getElementById('payExp').value,
+          nameOnCard: document.getElementById('payName').value,
+          isDefault: document.getElementById('payDefault').checked,
+        });
+        showToast('Card saved.', 'success');
+        renderPayments();
+      });
+    });
+    document.querySelectorAll('[data-remove-pay]').forEach(btn => btn.addEventListener('click', () => { Store.removePayment(user.id, btn.dataset.removePay); renderPayments(); }));
+  }
+
+  function renderWishlist(){
+    const ids = Store.getWishlist();
+    const products = ids.map(getProduct).filter(Boolean);
+    const el = document.getElementById('panel-wishlist');
+    el.innerHTML = `<h3 style="margin-bottom:16px;">Your Favorites</h3><div class="wishlist-grid" id="wishGrid"></div>`;
+    if(products.length === 0){
+      document.getElementById('wishGrid').outerHTML = `<div class="empty-state"><div class="emoji">♡</div><p>Nothing saved yet — tap the heart on any cake to add it here.</p><a href="shop.html" class="btn btn-primary" style="margin-top:12px;">Browse Cakes</a></div>`;
+      return;
+    }
+    document.getElementById('wishGrid').innerHTML = products.map(productCardHTML).join('');
+    wireWishlistButtons(document.getElementById('wishGrid'));
+    document.addEventListener('wishlist:change', renderWishlist, { once:true });
+  }
+
+  function renderProfile(){
+    document.getElementById('panel-profile').innerHTML = `
+      <h3 style="margin-bottom:16px;">Profile Settings</h3>
+      <form id="profileForm" class="summary-card" style="position:static;max-width:480px;margin-bottom:24px;">
+        <div class="field"><label>Full Name</label><input type="text" id="profName" value="${user.name}" required></div>
+        <div class="field"><label>Email</label><input type="email" id="profEmail" value="${user.email}" required></div>
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+      </form>
+      <h3 style="margin-bottom:16px;">Change Password</h3>
+      <form id="pwForm" class="summary-card" style="position:static;max-width:480px;">
+        <div class="field"><label>Current Password</label><input type="password" id="pwCurrent" required></div>
+        <div class="field"><label>New Password</label><input type="password" id="pwNew" minlength="6" required></div>
+        <button class="btn btn-outline" type="submit">Update Password</button>
+      </form>`;
+    document.getElementById('profileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      user = Store.updateUser(user.id, { name: document.getElementById('profName').value, email: document.getElementById('profEmail').value });
+      document.getElementById('acctGreeting').textContent = `Hi, ${user.name.split(' ')[0]} 👋`;
+      showToast('Profile updated.', 'success');
+    });
+    document.getElementById('pwForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const result = Store.changePassword(user.id, document.getElementById('pwCurrent').value, document.getElementById('pwNew').value);
+      if(result.error){ showToast(result.error, 'error'); return; }
+      showToast('Password updated.', 'success');
+      e.target.reset();
+    });
+  }
+
+  renderOverview(); renderOrders(); renderAddresses(); renderPayments(); renderWishlist(); renderProfile();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop All Cakes — The Flour Shop</title>
+<meta name="description" content="Browse birthday cakes, wedding cakes, cupcakes, cheesecakes, vegan &amp; gluten-free desserts and more.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:32px;">
+    <div class="breadcrumb"><a href="index.html">Home</a> / <span id="crumbLabel">Shop All</span></div>
+    <h1 id="pageTitle" style="margin-bottom:24px;">Shop All Cakes</h1>
+
+    <div class="shop-layout">
+      <aside class="filters" id="filters">
+        <button class="btn btn-outline btn-sm w-full mobile-filter-toggle" id="filterCloseBtn" style="margin-bottom:14px;">Close Filters ✕</button>
+
+        <div class="filter-group">
+          <h5>Category</h5>
+          <div id="catFilters"></div>
+        </div>
+
+        <div class="filter-group">
+          <h5>Dietary &amp; Tags</h5>
+          <label class="filter-option"><input type="checkbox" data-tag="bestseller"> Bestseller</label>
+          <label class="filter-option"><input type="checkbox" data-tag="new"> New</label>
+          <label class="filter-option"><input type="checkbox" data-tag="sale"> On Sale</label>
+          <label class="filter-option"><input type="checkbox" data-tag="vegan"> Vegan</label>
+          <label class="filter-option"><input type="checkbox" data-tag="gluten-free"> Gluten-Free</label>
+          <label class="filter-option"><input type="checkbox" data-tag="seasonal"> Seasonal</label>
+        </div>
+
+        <div class="filter-group" style="border-bottom:none;">
+          <h5>Max Price: $<span id="priceVal">350</span></h5>
+          <input type="range" id="priceRange" min="20" max="350" step="10" value="350" style="width:100%;">
+        </div>
+
+        <button class="btn btn-ghost btn-sm" id="clearFiltersBtn">Clear all filters</button>
+      </aside>
+
+      <div>
+        <div class="shop-toolbar">
+          <button class="btn btn-outline btn-sm mobile-filter-toggle" id="filterOpenBtn">Filters</button>
+          <span class="results-count" id="resultsCount"></span>
+          <select id="sortSelect" aria-label="Sort products" style="width:auto;">
+            <option value="featured">Sort: Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="rating">Highest Rated</option>
+            <option value="newest">Newest</option>
+          </select>
+        </div>
+        <div class="active-filters" id="activeFilters"></div>
+        <div class="product-grid" id="productGrid"></div>
+        <div class="text-center" style="margin-top:32px;">
+          <button class="btn btn-outline" id="loadMoreBtn" style="display:none;">Load More Cakes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const state = {
+    cats: params.get('cat') ? [params.get('cat')] : [],
+    tags: params.get('filter') ? [params.get('filter')] : [],
+    q: params.get('q') || '',
+    maxPrice: 350,
+    sort: 'featured',
+    visible: 12,
+  };
+
+  const catFiltersEl = document.getElementById('catFilters');
+  catFiltersEl.innerHTML = CATEGORIES.map(c => `
+    <label class="filter-option"><input type="checkbox" data-cat="${c.slug}" ${state.cats.includes(c.slug)?'checked':''}> ${c.emoji} ${c.label}</label>`).join('');
+
+  document.querySelectorAll('[data-tag]').forEach(cb => { if(state.tags.includes(cb.dataset.tag)) cb.checked = true; });
+
+  function updateTitle(){
+    if(state.q){ document.getElementById('pageTitle').textContent = `Results for "${state.q}"`; document.getElementById('crumbLabel').textContent = 'Search'; return; }
+    if(state.cats.length === 1){
+      const c = catInfo(state.cats[0]);
+      document.getElementById('pageTitle').textContent = c.label;
+      document.getElementById('crumbLabel').textContent = c.label;
+      return;
+    }
+    if(state.tags.length === 1){
+      const map = { bestseller:'Bestsellers', new:'New Arrivals', sale:'On Sale', seasonal:'Seasonal Picks' };
+      document.getElementById('pageTitle').textContent = map[state.tags[0]] || 'Shop All Cakes';
+      document.getElementById('crumbLabel').textContent = map[state.tags[0]] || 'Shop All';
+      return;
+    }
+    document.getElementById('pageTitle').textContent = 'Shop All Cakes';
+    document.getElementById('crumbLabel').textContent = 'Shop All';
+  }
+
+  function getFiltered(){
+    let list = PRODUCTS.slice();
+    if(state.q){
+      const q = state.q.toLowerCase();
+      list = list.filter(p => p.name.toLowerCase().includes(q) || catInfo(p.category).label.toLowerCase().includes(q) || p.flavors.some(f=>f.toLowerCase().includes(q)));
+    }
+    if(state.cats.length) list = list.filter(p => state.cats.includes(p.category));
+    if(state.tags.length) list = list.filter(p => state.tags.every(t => p.tags.includes(t)));
+    list = list.filter(p => p.price <= state.maxPrice);
+    switch(state.sort){
+      case 'price-asc': list.sort((a,b)=>a.price-b.price); break;
+      case 'price-desc': list.sort((a,b)=>b.price-a.price); break;
+      case 'rating': list.sort((a,b)=>b.rating-a.rating); break;
+      case 'newest': list.sort((a,b)=> (b.tags.includes('new')?1:0) - (a.tags.includes('new')?1:0)); break;
+      default: list.sort((a,b)=> (b.tags.includes('bestseller')?1:0) - (a.tags.includes('bestseller')?1:0));
+    }
+    return list;
+  }
+
+  function renderActiveChips(){
+    const chips = [];
+    state.cats.forEach(c => chips.push({label: catInfo(c).label, remove: () => { state.cats = state.cats.filter(x=>x!==c); }}));
+    state.tags.forEach(t => chips.push({label: t, remove: () => { state.tags = state.tags.filter(x=>x!==t); }}));
+    if(state.q) chips.push({label: `"${state.q}"`, remove: () => { state.q=''; }});
+    const el = document.getElementById('activeFilters');
+    el.innerHTML = chips.map((c,i) => `<span class="chip">${c.label} <button data-chip="${i}">✕</button></span>`).join('');
+    el.querySelectorAll('[data-chip]').forEach((btn,i) => btn.addEventListener('click', () => { chips[i].remove(); syncCheckboxes(); render(); }));
+  }
+
+  function syncCheckboxes(){
+    document.querySelectorAll('[data-cat]').forEach(cb => cb.checked = state.cats.includes(cb.dataset.cat));
+    document.querySelectorAll('[data-tag]').forEach(cb => cb.checked = state.tags.includes(cb.dataset.tag));
+  }
+
+  function render(){
+    updateTitle();
+    renderActiveChips();
+    const filtered = getFiltered();
+    document.getElementById('resultsCount').textContent = `${filtered.length} cake${filtered.length!==1?'s':''}`;
+    const toShow = filtered.slice(0, state.visible);
+    renderProductGrid('productGrid', toShow);
+    document.getElementById('loadMoreBtn').style.display = filtered.length > state.visible ? 'inline-flex' : 'none';
+  }
+
+  catFiltersEl.addEventListener('change', (e) => {
+    if(e.target.dataset.cat === undefined) return;
+    const slug = e.target.dataset.cat;
+    state.cats = e.target.checked ? [...state.cats, slug] : state.cats.filter(c=>c!==slug);
+    state.visible = 12;
+    render();
+  });
+  document.querySelectorAll('[data-tag]').forEach(cb => cb.addEventListener('change', () => {
+    state.tags = Array.from(document.querySelectorAll('[data-tag]:checked')).map(x=>x.dataset.tag);
+    state.visible = 12;
+    render();
+  }));
+  document.getElementById('priceRange').addEventListener('input', (e) => {
+    state.maxPrice = Number(e.target.value);
+    document.getElementById('priceVal').textContent = state.maxPrice;
+    render();
+  });
+  document.getElementById('sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+  document.getElementById('loadMoreBtn').addEventListener('click', () => { state.visible += 12; render(); });
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+    state.cats=[]; state.tags=[]; state.q=''; state.maxPrice=350; state.visible=12;
+    document.getElementById('priceRange').value = 350; document.getElementById('priceVal').textContent = 350;
+    syncCheckboxes(); render();
+  });
+  document.getElementById('filterOpenBtn')?.addEventListener('click', () => document.getElementById('filters').classList.add('open'));
+  document.getElementById('filterCloseBtn')?.addEventListener('click', () => document.getElementById('filters').classList.remove('open'));
+
+  render();
+});
+</script>
+</body>
+</html>

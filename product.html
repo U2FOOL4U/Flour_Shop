@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitleTag">Product — The Flour Shop</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header id="site-header" class="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:32px;" id="productRoot">
+    <div class="page-loading">Loading cake details…</div>
+  </div>
+</main>
+
+<footer id="site-footer" class="site-footer"></footer>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const id = new URLSearchParams(window.location.search).get('id');
+  const p = getProduct(id);
+  const root = document.getElementById('productRoot');
+  if(!p){
+    root.innerHTML = `<div class="empty-state"><div class="emoji">😢</div><h3>We couldn't find that cake.</h3><a href="shop.html" class="btn btn-primary" style="margin-top:14px;">Back to Shop</a></div>`;
+    return;
+  }
+  document.getElementById('pageTitleTag').textContent = p.name + ' — The Flour Shop';
+
+  const state = { sizeIndex: 0, flavor: p.flavors[0], qty: 1, message: '' };
+
+  root.innerHTML = `
+    <div class="breadcrumb"><a href="index.html">Home</a> / <a href="shop.html?cat=${p.category}">${catInfo(p.category).label}</a> / ${p.name}</div>
+    <div class="pdp">
+      <div class="pdp-gallery">
+        <div class="pdp-gallery-main" style="${productMediaStyle(p.category)}">
+          ${p.emoji}
+          <button class="wish-btn ${Store.isWishlisted(p.id)?'active':''}" id="pdpWishBtn" aria-label="Toggle wishlist">${Store.isWishlisted(p.id)?'♥':'♡'}</button>
+        </div>
+      </div>
+      <div class="pdp-info">
+        <span class="eyebrow">${catInfo(p.category).label}</span>
+        <h1>${p.name}</h1>
+        <div class="product-rating"><span class="stars">${starString(avgRatingFor(p.id))}</span> ${avgRatingFor(p.id).toFixed(1)} · <a href="#reviews">${reviewCountFor(p.id)} reviews</a></div>
+        <div class="pdp-price" id="pdpPrice"></div>
+        <p class="pdp-desc">${p.description}</p>
+
+        <div class="option-group">
+          <h5>Size</h5>
+          <div class="option-pills" id="sizePills">
+            ${p.sizes.map((s,i)=>`<button class="option-pill ${i===0?'active':''}" data-size="${i}">${s.label}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="option-group">
+          <h5>Flavor</h5>
+          <div class="option-pills" id="flavorPills">
+            ${p.flavors.map((f,i)=>`<button class="option-pill ${i===0?'active':''}" data-flavor="${f}">${f}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="option-group">
+          <h5>Personalize this cake (optional)</h5>
+          <input type="text" id="messageInput" maxlength="40" placeholder="e.g. Happy Birthday Sam!">
+          <p class="hint">Written in icing, up to 40 characters.</p>
+        </div>
+
+        <div class="pdp-actions">
+          <div class="qty-stepper">
+            <button id="qtyDec" aria-label="Decrease quantity">−</button>
+            <span id="qtyVal">1</span>
+            <button id="qtyInc" aria-label="Increase quantity">+</button>
+          </div>
+          <button class="btn btn-primary" id="addToCartBtn" style="flex:1;">Add to Cart</button>
+        </div>
+
+        <div class="pdp-meta-row">🚚 ${p.details}</div>
+        <div class="pdp-meta-row">🌾 Contains gluten/dairy notes below — full breakdown in Ingredients &amp; Allergens.</div>
+
+        <div class="pdp-tabs">
+          <div class="accordion-item">
+            <details open><summary>Description<span>＋</span></summary><div class="content">${p.description} ${p.details}</div></details>
+          </div>
+          <div class="accordion-item">
+            <details><summary>Ingredients &amp; Allergens<span>＋</span></summary><div class="content"><strong>Ingredients:</strong> ${p.ingredients}<br><br><strong>Allergens:</strong> ${p.allergens}</div></details>
+          </div>
+          <div class="accordion-item">
+            <details><summary>Shipping &amp; Care<span>＋</span></summary><div class="content">Choose your delivery or pickup date at checkout. Keep refrigerated if noted above, and let stand at room temperature for 30 minutes before serving for the best texture and flavor.</div></details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="reviews" style="margin-top:64px;">
+      <h2>Reviews</h2>
+      <div class="review-summary" id="reviewSummary"></div>
+      <button class="btn btn-outline btn-sm" id="writeReviewBtn">Write a Review</button>
+      <div id="reviewFormWrap" style="display:none;margin-top:20px;max-width:520px;"></div>
+      <div id="reviewList"></div>
+    </section>
+
+    <section style="margin-top:64px;">
+      <div class="section-head"><h2>You may also like</h2></div>
+      <div class="carousel" id="relatedCarousel"></div>
+    </section>
+  `;
+
+  function updatePrice(){
+    const price = productPrice(p, state.sizeIndex);
+    const compare = productComparePrice(p, state.sizeIndex);
+    document.getElementById('pdpPrice').innerHTML = `${fmtPrice(price)} ${compare ? `<span class="price-strike">${fmtPrice(compare)}</span>` : ''}`;
+  }
+  updatePrice();
+
+  document.getElementById('sizePills').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-size]'); if(!btn) return;
+    document.querySelectorAll('#sizePills .option-pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.sizeIndex = Number(btn.dataset.size);
+    updatePrice();
+  });
+  document.getElementById('flavorPills').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-flavor]'); if(!btn) return;
+    document.querySelectorAll('#flavorPills .option-pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.flavor = btn.dataset.flavor;
+  });
+  document.getElementById('messageInput').addEventListener('input', (e) => { state.message = e.target.value; });
+  document.getElementById('qtyInc').addEventListener('click', () => { state.qty++; document.getElementById('qtyVal').textContent = state.qty; });
+  document.getElementById('qtyDec').addEventListener('click', () => { if(state.qty>1) state.qty--; document.getElementById('qtyVal').textContent = state.qty; });
+
+  document.getElementById('pdpWishBtn').addEventListener('click', () => {
+    const active = Store.toggleWishlist(p.id);
+    const btn = document.getElementById('pdpWishBtn');
+    btn.classList.toggle('active', active);
+    btn.textContent = active ? '♥' : '♡';
+    showToast(active ? 'Added to wishlist' : 'Removed from wishlist');
+  });
+
+  document.getElementById('addToCartBtn').addEventListener('click', () => {
+    Store.addToCart({ productId: p.id, sizeIndex: state.sizeIndex, flavor: state.flavor, qty: state.qty, message: state.message.trim() });
+    showToast(`${p.name} added to cart 🎂`, 'success');
+    openCartDrawer();
+  });
+
+  // Reviews
+  function renderReviews(){
+    const { counts, total } = ratingBreakdown(p);
+    const summaryEl = document.getElementById('reviewSummary');
+    summaryEl.innerHTML = `
+      <div class="review-score">
+        <div class="num">${avgRatingFor(p.id).toFixed(1)}</div>
+        <div class="stars">${starString(avgRatingFor(p.id))}</div>
+        <div class="muted" style="font-size:.8rem;">${reviewCountFor(p.id)} reviews</div>
+      </div>
+      <div style="flex:1;">
+        ${[5,4,3,2,1].map(n => `
+          <div class="rating-bar-row">
+            <span>${n}★</span>
+            <div class="rating-bar"><span style="width:${(counts[n]/total*100)||0}%"></span></div>
+            <span class="muted">${counts[n]||0}</span>
+          </div>`).join('')}
+      </div>`;
+
+    const list = allReviewsFor(p);
+    document.getElementById('reviewList').innerHTML = list.map(r => `
+      <div class="review-item">
+        <div class="head">
+          <div><span class="name">${r.userName}</span> ${r.verified===false ? '' : '<span class="muted" style="font-size:.75rem;"> · Verified Buyer</span>'}</div>
+          <span class="date">${new Date(r.date).toLocaleDateString()}</span>
+        </div>
+        <span class="stars">${starString(r.rating)}</span>
+        <p style="margin-top:6px;">${r.comment}</p>
+      </div>`).join('');
+  }
+  renderReviews();
+
+  let selectedRating = 5;
+  document.getElementById('writeReviewBtn').addEventListener('click', () => {
+    const wrap = document.getElementById('reviewFormWrap');
+    wrap.style.display = wrap.style.display === 'none' ? 'block' : 'none';
+    if(wrap.innerHTML) return;
+    wrap.innerHTML = `
+      <form id="reviewForm">
+        <div class="field"><label>Your Name</label><input type="text" id="revName" required placeholder="Jane Doe"></div>
+        <div class="field"><label>Rating</label><div class="star-input" id="revStars">${[1,2,3,4,5].map(n=>`<span data-n="${n}" class="${n<=5?'on':''}">★</span>`).join('')}</div></div>
+        <div class="field"><label>Your Review</label><textarea id="revComment" required placeholder="Tell us what you thought…"></textarea></div>
+        <button class="btn btn-primary" type="submit">Submit Review</button>
+      </form>`;
+    const starsEl = document.getElementById('revStars');
+    function paintStars(){ starsEl.querySelectorAll('span').forEach(s => s.classList.toggle('on', Number(s.dataset.n) <= selectedRating)); }
+    paintStars();
+    starsEl.addEventListener('click', (e) => {
+      const s = e.target.closest('[data-n]'); if(!s) return;
+      selectedRating = Number(s.dataset.n); paintStars();
+    });
+    document.getElementById('reviewForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = Store.getCurrentUser();
+      Store.addReview({ productId: p.id, userName: document.getElementById('revName').value.trim() || 'Anonymous', rating: selectedRating, comment: document.getElementById('revComment').value.trim() });
+      showToast('Thanks for your review!', 'success');
+      wrap.style.display = 'none';
+      wrap.innerHTML = '';
+      renderReviews();
+    });
+  });
+
+  // Related products
+  const related = PRODUCTS.filter(x => x.category === p.category && x.id !== p.id).slice(0, 6);
+  document.getElementById('relatedCarousel').innerHTML = related.map(productCardHTML).join('');
+  wireWishlistButtons(document.getElementById('relatedCarousel'));
+});
+</script>
+</body>
+</html>
