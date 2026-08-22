@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ${TRACK_STEPS.map((s,i) => `<div class="track-step ${i<=status.index?'done':''}"><div class="track-dot">${i<=status.index?'✓':''}</div>${s}</div>`).join('')}
       </div>
       <div class="order-items-row">
-        ${order.items.map(it => `<div class="mini" style="${productMediaStyle(it.category)}" title="${it.name}">${it.emoji}</div>`).join('')}
+        ${order.items.map(it => `<div class="mini" style="${productMediaStyle(it.category)}" title="${it.name}">${productMediaInner(it)}</div>`).join('')}
       </div>
     </div>`;
   }
@@ -176,8 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('panel-payments').innerHTML = `
       <div class="section-head" style="margin-bottom:16px;"><h3>Payment Methods</h3><button class="btn btn-outline btn-sm" id="addPayBtn">+ Add Card</button></div>
       <div id="payFormWrap" style="display:none;max-width:480px;margin-bottom:20px;"></div>
-      ${user.payments.length ? user.payments.map(paymentCardHTML).join('') : `<p class="muted">No saved payment methods yet.</p>`}
-      <p class="hint" style="margin-top:14px;">Demo store — no real card numbers are validated or charged. Only the brand and last 4 digits are kept.</p>`;
+      ${user.payments.length ? user.payments.map(paymentCardHTML).join('') : `<p class="muted">No saved payment methods yet.</p>`}`;
 
     document.getElementById('addPayBtn').addEventListener('click', () => {
       const wrap = document.getElementById('payFormWrap');

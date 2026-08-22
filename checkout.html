@@ -98,7 +98,6 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="field"><label>Expiry (MM/YY)</label><input type="text" id="ckExpiry" required placeholder="MM/YY" maxlength="5"></div>
             <div class="field"><label>CVV</label><input type="text" id="ckCvv" required placeholder="123" maxlength="4"></div>
           </div>
-          <p class="hint">🔒 This is a demo store — no real payment is processed and no card data leaves your browser.</p>
         </div>
 
         <div class="summary-card" style="position:static;">
@@ -221,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
       promo: promo ? promo.code : null,
       items: cart.map(line => {
         const p = getProduct(line.productId);
-        return { productId: p.id, name: p.name, emoji: p.emoji, category: p.category, size: p.sizes[line.sizeIndex].label, flavor: line.flavor, message: line.message, qty: line.qty, price: productPrice(p, line.sizeIndex) };
+        return { productId: p.id, name: p.name, emoji: p.emoji, image: p.image || null, category: p.category, size: p.sizes[line.sizeIndex].label, flavor: line.flavor, message: line.message, qty: line.qty, price: productPrice(p, line.sizeIndex) };
       }),
       totals: t,
       status: 'placed',
